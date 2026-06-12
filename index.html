@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>受診メモ — 症状を整理して、診察で伝える</title>
+  <meta name="description" content="症状・経過・薬・生活歴を整理して、診察で医師に見せられる要約をつくる無料メモです。入力内容は端末の外に送信されません。" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const COURSES = ["良くなってきた", "変わらない", "悪くなってきた", "良くなったり悪くなったり"];
+
+    function JushinMemo() {
+      const [view, setView] = useState("form");
+      const [copied, setCopied] = useState(false);
+      const [d, setD] = useState({
+        symptom: "", onset: "", severity: 5, course: "",
+        worse: "", better: "", meds: "", history: "",
+        alcohol: "", smoking: "", questions: "",
+      });
+
+      const set = (key) => (e) => setD({ ...d, [key]: e.target.value });
+
+      const summaryLines = [
+        ["主な症状", d.symptom],
+        ["いつから", d.onset],
+        ["つらさ", `10段階中 ${d.severity}`],
+        ["経過", d.course],
+        ["悪化するとき", d.worse],
+        ["楽になるとき", d.better],
+        ["服用中の薬・サプリ", d.meds],
+        ["持病・アレルギー", d.history],
+        ["飲酒", d.alcohol],
+        ["喫煙", d.smoking],
+        ["医師に聞きたいこと", d.questions],
+      ].filter(([, v]) => v !== "" && v !== null);
+
+      const summaryText = summaryLines.map(([k, v]) => `【${k}】${v}`).join("\n");
+
+      const copy = async () => {
+        try {
+          await navigator.clipboard.writeText(summaryText);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        } catch {}
+      };
+
+      const Label = ({ children, hint }) => (
+        <div className="mb-1.5">
+          <span className="text-sm font-semibold text-slate-800">{children}</span>
+          {hint && <span className="ml-2 text-xs text-slate-500">{hint}</span>}
+        </div>
+      );
+
+      const inputCls =
+        "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600";
+
+      if (view === "summary") {
+        return (
+          <div className="min-h-screen bg-slate-100 px-4 py-8 font-sans">
+            <div className="mx-auto max-w-md">
+              <p className="text-xs font-bold tracking-widest text-teal-700">受診メモ</p>
+              <h1 className="mt-1 text-2xl font-bold text-slate-900">診察で見せる要約</h1>
+              <p className="mt-2 text-sm text-slate-600">
+                この画面をそのまま医師に見せるか、コピーしてメモに貼り付けてください。
+              </p>
+
+              <div className="mt-5 overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-sm">
+                <div className="flex items-center justify-between border-b border-slate-200 bg-teal-700 px-4 py-3">
+                  <span className="text-sm font-bold text-white">受診サマリー</span>
+                  <span className="text-xs text-teal-100">{new Date().toLocaleDateString("ja-JP")}</span>
+                </div>
+                {summaryLines.length === 0 ? (
+                  <p className="px-4 py-6 text-sm text-slate-500">
+                    まだ記入がありません。戻って症状を入力してください。
+                  </p>
+                ) : (
+                  <dl>
+                    {summaryLines.map(([k, v], i) => (
+                      <div key={k} className={`px-4 py-3 ${i % 2 === 1 ? "bg-slate-50" : "bg-white"}`}>
+                        <dt className="text-xs font-bold text-teal-800">{k}</dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap text-sm text-slate-900">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </div>
+
+              <div className="mt-5 flex gap-3">
+                <button onClick={() => setView("form")}
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 active:bg-slate-100">
+                  入力に戻る
+                </button>
+                <button onClick={copy}
+                  className="flex-1 rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white active:bg-teal-800">
+                  {copied ? "コピーしました ✓" : "テキストをコピー"}
+                </button>
+              </div>
+
+              <p className="mt-6 text-xs leading-relaxed text-slate-500">
+                ※ このアプリは診断を行いません。症状がつらいとき・急なときは、ためらわず医療機関を受診してください。
+                入力内容は端末の外に送信されず、画面を閉じると消えます。
+              </p>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="min-h-screen bg-slate-100 px-4 py-8 font-sans">
+          <div className="mx-auto max-w-md">
+            <p className="text-xs font-bold tracking-widest text-teal-700">受診メモ</p>
+            <h1 className="mt-1 text-2xl font-bold text-slate-900">症状を整理しましょう</h1>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              診察室で「うまく伝えられなかった…」をなくすためのメモです。書ける項目だけで大丈夫。
+            </p>
+
+            <div className="mt-6 space-y-5">
+              <div>
+                <Label>主な症状</Label>
+                <input className={inputCls} placeholder="例:右下腹部の痛み" value={d.symptom} onChange={set("symptom")} />
+              </div>
+
+              <div>
+                <Label>いつから</Label>
+                <input className={inputCls} placeholder="例:3日前の夜から" value={d.onset} onChange={set("onset")} />
+              </div>
+
+              <div>
+                <Label hint="0=平気 / 10=これまでで最悪">いまのつらさ</Label>
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-4">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-3xl font-bold text-teal-700">{d.severity}</span>
+                    <span className="text-xs text-slate-500">/ 10</span>
+                  </div>
+                  <input type="range" min="0" max="10" value={d.severity} onChange={set("severity")}
+                    className="mt-2 w-full accent-teal-700" />
+                </div>
+              </div>
+
+              <div>
+                <Label>経過</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {COURSES.map((c) => (
+                    <button key={c}
+                      onClick={() => setD({ ...d, course: d.course === c ? "" : c })}
+                      className={`rounded-xl border px-3 py-3 text-sm font-medium ${
+                        d.course === c
+                          ? "border-teal-700 bg-teal-700 text-white"
+                          : "border-slate-200 bg-white text-slate-700"
+                      }`}>
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <Label hint="任意">どんなとき悪化する?</Label>
+                <input className={inputCls} placeholder="例:歩くとき、食後" value={d.worse} onChange={set("worse")} />
+              </div>
+
+              <div>
+                <Label hint="任意">どんなとき楽になる?</Label>
+                <input className={inputCls} placeholder="例:横になると少し楽" value={d.better} onChange={set("better")} />
+              </div>
+
+              <div>
+                <Label hint="任意">服用中の薬・サプリ</Label>
+                <input className={inputCls} placeholder="例:ロキソニン(市販)" value={d.meds} onChange={set("meds")} />
+              </div>
+
+              <div>
+                <Label hint="任意">持病・アレルギー</Label>
+                <input className={inputCls} placeholder="例:高血圧、ペニシリンアレルギー" value={d.history} onChange={set("history")} />
+              </div>
+
+              <div>
+                <Label>お酒</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {["飲まない", "機会があれば", "週2〜3回", "ほぼ毎日"].map((c) => (
+                    <button key={c}
+                      onClick={() => setD({ ...d, alcohol: d.alcohol === c ? "" : c })}
+                      className={`rounded-xl border px-3 py-3 text-sm font-medium ${
+                        d.alcohol === c
+                          ? "border-teal-700 bg-teal-700 text-white"
+                          : "border-slate-200 bg-white text-slate-700"
+                      }`}>
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                {d.alcohol !== "" && d.alcohol !== "飲まない" && (
+                  <input className={`${inputCls} mt-2`} placeholder="例:ビール500mlを1本"
+                    value={d.alcohol.includes("/") ? d.alcohol.split(" / ")[1] : ""}
+                    onChange={(e) =>
+                      setD({ ...d, alcohol: `${d.alcohol.split(" / ")[0]}${e.target.value ? " / " + e.target.value : ""}` })
+                    } />
+                )}
+              </div>
+
+              <div>
+                <Label>タバコ</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {["吸わない", "やめた", "吸う"].map((c) => (
+                    <button key={c}
+                      onClick={() => setD({ ...d, smoking: d.smoking === c ? "" : c })}
+                      className={`rounded-xl border px-3 py-3 text-sm font-medium ${
+                        d.smoking === c
+                          ? "border-teal-700 bg-teal-700 text-white"
+                          : "border-slate-200 bg-white text-slate-700"
+                      }`}>
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                {(d.smoking.startsWith("吸う") || d.smoking.startsWith("やめた")) && (
+                  <input className={`${inputCls} mt-2`}
+                    placeholder={d.smoking.startsWith("やめた") ? "例:5年前まで1日20本×10年" : "例:1日10本を15年"}
+                    value={d.smoking.includes("/") ? d.smoking.split(" / ")[1] : ""}
+                    onChange={(e) =>
+                      setD({ ...d, smoking: `${d.smoking.split(" / ")[0]}${e.target.value ? " / " + e.target.value : ""}` })
+                    } />
+                )}
+              </div>
+
+              <div>
+                <Label hint="任意">医師に聞きたいこと</Label>
+                <textarea className={inputCls} rows={3} placeholder="例:仕事は休んだほうがいい?"
+                  value={d.questions} onChange={set("questions")} />
+              </div>
+            </div>
+
+            <button onClick={() => setView("summary")}
+              className="mt-7 w-full rounded-xl bg-teal-700 px-4 py-4 text-base font-bold text-white shadow-sm active:bg-teal-800">
+              診察用の要約をつくる
+            </button>
+
+            <p className="mt-4 text-center text-xs text-slate-500">入力内容はこの画面の中だけに保存されます</p>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<JushinMemo />);
+  </script>
+</body>
+</html>
